@@ -1,0 +1,267 @@
+﻿@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cronómetro Online</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 50px;
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 40px;
+            font-size: 32px;
+        }
+
+        .display {
+            font-size: 48px;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 40px;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 3px;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            min-width: 120px;
+        }
+
+        .btn-start {
+            background: #28a745;
+            color: white;
+        }
+
+            .btn-start:hover:not(:disabled) {
+                background: #218838;
+                transform: translateY(-2px);
+            }
+
+        .btn-pause {
+            background: #ffc107;
+            color: #333;
+        }
+
+            .btn-pause:hover:not(:disabled) {
+                background: #e0a800;
+                transform: translateY(-2px);
+            }
+
+        .btn-reset {
+            background: #dc3545;
+            color: white;
+        }
+
+            .btn-reset:hover {
+                background: #c82333;
+                transform: translateY(-2px);
+            }
+
+        .btn-lap {
+            background: #667eea;
+            color: white;
+        }
+
+            .btn-lap:hover:not(:disabled) {
+                background: #5568d3;
+                transform: translateY(-2px);
+            }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .laps-container {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+
+        .laps-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .lap-item {
+            background: #f8f9fa;
+            padding: 12px 20px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            animation: slideIn 0.3s ease;
+        }
+
+        @@keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .lap-number {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .lap-time {
+            font-family: 'Courier New', monospace;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⏱️ Cronómetro Online</h1>
+
+        <div class="display" id="display">00:00:00.00</div>
+
+        <div class="buttons">
+            <button class="btn-start" id="startBtn" onclick="iniciar()">▶️ Iniciar</button>
+            <button class="btn-pause" id="pauseBtn" onclick="pausar()" disabled>⏸️ Pausar</button>
+            <button class="btn-lap" id="lapBtn" onclick="registrarVuelta()" disabled>🔄 Vuelta</button>
+            <button class="btn-reset" onclick="reiniciar()">🔄 Reiniciar</button>
+        </div>
+
+        <div class="laps-container" id="lapsContainer"></div>
+    </div>
+
+    <script>
+        let tiempoInicio = 0;
+        let tiempoTranscurrido = 0;
+        let intervalo = null;
+        let corriendo = false;
+        let numeroVuelta = 1;
+
+        function formatearTiempo(ms) {
+            const centesimas = Math.floor((ms % 1000) / 10);
+            const segundos = Math.floor((ms / 1000) % 60);
+            const minutos = Math.floor((ms / (1000 * 60)) % 60);
+            const horas = Math.floor(ms / (1000 * 60 * 60));
+
+            return (
+                String(horas).padStart(2, '0') + ':' +
+                String(minutos).padStart(2, '0') + ':' +
+                String(segundos).padStart(2, '0') + '.' +
+                String(centesimas).padStart(2, '0')
+            );
+        }
+
+        function actualizar() {
+            const tiempoActual = Date.now();
+            tiempoTranscurrido += tiempoActual - tiempoInicio;
+            tiempoInicio = tiempoActual;
+
+            document.getElementById('display').textContent = formatearTiempo(tiempoTranscurrido);
+        }
+
+        function iniciar() {
+            if (!corriendo) {
+                tiempoInicio = Date.now();
+                intervalo = setInterval(actualizar, 10);
+                corriendo = true;
+
+                document.getElementById('startBtn').disabled = true;
+                document.getElementById('pauseBtn').disabled = false;
+                document.getElementById('lapBtn').disabled = false;
+            }
+        }
+
+        function pausar() {
+            if (corriendo) {
+                clearInterval(intervalo);
+                corriendo = false;
+
+                document.getElementById('startBtn').disabled = false;
+                document.getElementById('pauseBtn').disabled = true;
+                document.getElementById('lapBtn').disabled = true;
+            }
+        }
+
+        function reiniciar() {
+            clearInterval(intervalo);
+            corriendo = false;
+            tiempoTranscurrido = 0;
+            numeroVuelta = 1;
+
+            document.getElementById('display').textContent = '00:00:00.00';
+            document.getElementById('lapsContainer').innerHTML = '';
+
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('pauseBtn').disabled = true;
+            document.getElementById('lapBtn').disabled = true;
+        }
+
+        function registrarVuelta() {
+            if (corriendo) {
+                const container = document.getElementById('lapsContainer');
+
+                if (numeroVuelta === 1) {
+                    container.innerHTML = '<div class="laps-title">📋 Registro de Vueltas</div>';
+                }
+
+                const lapItem = document.createElement('div');
+                lapItem.className = 'lap-item';
+                lapItem.innerHTML =
+                    '<span class="lap-number">Vuelta ' + numeroVuelta + '</span>' +
+                    '<span class="lap-time">' + formatearTiempo(tiempoTranscurrido) + '</span>';
+
+                container.appendChild(lapItem);
+                numeroVuelta++;
+            }
+        }
+    </script>
+</body>
+</html>
